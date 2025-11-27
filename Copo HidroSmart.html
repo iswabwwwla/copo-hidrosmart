@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>HidroSmart - Demo</title>
+<style>
+:root{--bg:#2d0057;--accent:#d4b800;--card:#3b0073;--text:#fff}
+body{margin:0;font-family:Arial;background:linear-gradient(180deg,var(--bg),#20003f);color:var(--text);padding:18px}
+.container{max-width:640px;margin:0 auto}
+.card{background:rgba(255,255,255,0.03);padding:12px;border-radius:8px}
+.progress{height:28px;background:#00000022;border-radius:18px;overflow:hidden;margin-top:8px}
+.bar{height:100%;width:0;background:linear-gradient(90deg,var(--accent),#ffd44d)}
+.controls{display:flex;gap:8px;margin-top:8px}
+input,button{padding:8px;border-radius:8px;border:none}
+.small{font-size:13px;opacity:.9}
+</style>
+</head>
+<body>
+<div class="container">
+  <h2>HidroSmart</h2>
+  <div class="card">
+    <div>Meta diária (ml): <input id="meta" type="number" value="2000" /></div>
+    <div class="controls">
+      <input id="amt" type="number" value="200" />
+      <button id="add" style="background:var(--accent);color:#000">Adicionar</button>
+      <button id="reset">Resetar</button>
+    </div>
+    <div class="progress"><div class="bar" id="bar"></div></div>
+    <div class="small" id="status">0 / 0 ml</div>
+    <div style="margin-top:10px" class="small">Histórico (últimas entradas)</div>
+    <ul id="hist"></ul>
+  </div>
+</div>
+
+<script>
+const KEY='hydro_data';
+function load(){ return JSON.parse(localStorage.getItem(KEY) || '{"total":0,"history":[]}'); }
+function save(o){ localStorage.setItem(KEY, JSON.stringify(o)); render(); }
+document.getElementById('add').addEventListener('click', ()=>{
+  const v = Number(document.getElementById('amt').value);
+  if(isNaN(v) || v<=0) return alert('Valor inválido');
+  const meta = Number(document.getElementById('meta').value) || 1;
+  const d = load(); d.total += v; d.history.unshift({v, t: new Date().toLocaleString()});
+  if(d.history.length>10) d.history.length = 10;
+  save(d);
+  if(d.total >= meta) alert('Parabéns — meta atingida!');
+});
+document.getElementById('reset').addEventListener('click', ()=>{ if(confirm('Resetar total?')){ save({total:0,history:[]}); }});
+
+function render(){
+  const meta = Number(document.getElementById('meta').value) || 1;
+  const d = load();
+  document.getElementById('status').textContent = `${d.total} / ${meta} ml`;
+  const pct = Math.min(100, Math.round((d.total/meta)*100));
+  document.getElementById('bar').style.width = pct + '%';
+  const hist = document.getElementById('hist'); hist.innerHTML=''; d.history.forEach(h=>{
+    const li = document.createElement('li'); li.textContent = `${h.v} ml • ${h.t}`; hist.appendChild(li);
+  });
+}
+document.getElementById('meta').addEventListener('input', render);
+render();
+</script>
+</body>
+</html>
